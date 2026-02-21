@@ -1,0 +1,291 @@
+================================================================================
+                    AUDIO COMPARISON APP - SETUP GUIDE
+                              Visual Overview
+================================================================================
+
+YOUR SYSTEM SETUP:
+==================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                                                                             │
+│  YOUR COMPUTER (VS Code)                  GOOGLE COLAB (Backend)           │
+│  ═══════════════════════                  ═════════════════════════       │
+│                                                                             │
+│  http://localhost:3000                    http://127.0.0.1:5001            │
+│  ─────────────────────                    ────────────────────              │
+│  Next.js Dev Server                       Flask API Server                 │
+│  • Page.tsx                                • /compare endpoint               │
+│  • AudioRecorder.tsx                       • Audio processing                │
+│  • ResultsDisplay.tsx                      • Feature extraction              │
+│  • Retro UI (black & white)                • Similarity scoring              │
+│                                                                             │
+│                                                NGROK Bridge                 │
+│                                                ────────────                 │
+│                                    https://gaslighted-huskily-angelo.ngrok-free.dev
+│                                    (Public HTTPS tunnel)                   │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+
+SETUP STEPS:
+============
+
+STEP 1: Create Configuration File
+─────────────────────────────────
+
+File Location:  D:\final repo\audio-comparison-ui\.env.local
+                └─────────────────────────────────────┘
+                          (Project Root)
+
+File Content:
+───────────
+
+    NEXT_PUBLIC_API_URL=https://gaslighted-huskily-angelo.ngrok-free.dev
+
+
+STEP 2: Restart Next.js Server
+──────────────────────────────
+
+In VS Code Terminal:
+    
+    Ctrl+C    (Stop current server)
+    npm run dev    (Start again)
+
+
+STEP 3: Test Connection
+──────────────────────
+
+Browser URL: http://localhost:3000
+
+Then:
+    1. Record or upload keyword audio (~2s)
+    2. Record or upload phrase audio (~40-90s)
+    3. Click [COMPARE]
+    4. Wait 5-10 seconds
+    5. See results!
+
+
+DATA FLOW:
+==========
+
+User Action          Frontend           Network          Backend           Response
+───────────────────────────────────────────────────────────────────────────────────
+
+[COMPARE]            Files selected     HTTPS            Flask /compare    {"confidence": 75,
+Click                ↓                  ↓                endpoint          "status": "success"}
+                FormData with:         NGROK            ↓
+                • keyword.wav          tunnel           Process:
+                • phrase.wav           ↓                • Extract MFCC
+                     ↓                 HTTPS            • Compare features
+                Send to backend        POST to:         • Calculate score
+                                  gaslighted-huskily...
+
+            ↓ RESPONSE ↓
+
+            Display:
+            • "75%" confidence
+            • Color bar (green)
+            • "KEYWORD LIKELY PRESENT"
+            • Timestamp
+
+
+FILE STRUCTURE:
+===============
+
+D:\final repo\audio-comparison-ui\
+│
+├── .env.local ← CREATE THIS FILE
+│   └─ NEXT_PUBLIC_API_URL=https://gaslighted-huskily-angelo.ngrok-free.dev
+│
+├── app\
+│   ├── page.tsx ← Main interface (READY)
+│   ├── layout.tsx ← Layout (READY)
+│   ├── globals.css ← Styling (READY)
+│   └── api\
+│       ├── save-audio\route.ts ← Save recordings (READY)
+│       └── audio-files\route.ts ← List files (READY)
+│
+├── components\
+│   ├── AudioRecorder.tsx ← Recording UI (READY)
+│   └── ResultsDisplay.tsx ← Results UI (READY)
+│
+├── public\
+│   └── audio\ ← Recordings saved here (READY)
+│
+└── [Documentation files...]
+
+
+VERIFICATION CHECKLIST:
+=======================
+
+FRONTEND SETUP:
+  ☐ .env.local file created
+  ☐ NEXT_PUBLIC_API_URL has correct NGROK URL
+  ☐ npm run dev running (showing "Ready in X.Xs")
+  ☐ http://localhost:3000 loads in browser
+
+BACKEND SETUP:
+  ☐ Flask running on Colab (showing "Running on http://127.0.0.1:5001")
+  ☐ NGROK tunnel active (showing "API is live at: https://...")
+  ☐ No errors in Colab terminal
+
+INTEGRATION:
+  ☐ Can record audio in frontend
+  ☐ Can upload .wav files
+  ☐ "[COMPARE]" button is clickable
+  ☐ Results appear in ~10 seconds
+  ☐ Confidence percentage displayed (0-100%)
+  ☐ Color bar and status message shown
+  ☐ DevTools console shows "[v0]" messages
+  ☐ No CORS or network errors
+
+
+EXPECTED CONSOLE OUTPUT:
+========================
+
+When you click [COMPARE], browser console (F12) should show:
+
+    [v0] Sending comparison request to: https://gaslighted-huskily-angelo.ngrok-free.dev
+    [v0] Keyword file: recording-keyword-1234567890.wav 24000 bytes
+    [v0] Phrase file: recording-phrase-1234567890.wav 360000 bytes
+    [v0] Response status: 200
+    [v0] Comparison result: { confidence: 75.4, status: 'success' }
+
+If you see this, IT WORKS! ✓
+
+
+EXPECTED RESULTS DISPLAY:
+=========================
+
+Frontend shows:
+
+    ┌─────────────────────────────┐
+    │  [ANALYSIS RESULTS]         │
+    │  ─────────────────          │
+    │  > CONFIDENCE LEVEL         │
+    │                             │
+    │    75%                      │
+    │    [████████░░░░░░░░░░]    │
+    │                             │
+    │  > DIAGNOSIS                │
+    │    KEYWORD LIKELY PRESENT   │
+    │                             │
+    │  > SYSTEM STATUS            │
+    │    ✓ COMPARISON COMPLETE    │
+    │    14:23:45                 │
+    └─────────────────────────────┘
+
+
+TROUBLESHOOTING QUICK FIX:
+==========================
+
+Problem              Quick Check              Solution
+────────────────────────────────────────────────────────────
+
+Nothing happens      Both files               Use file selectors
+when clicking        selected?                to select files
+COMPARE              
+
+"Failed to fetch"    Is Flask running?        Check Colab terminal
+or Network Error     Is NGROK URL             Get new URL from Colab
+                     current?                 Update .env.local
+
+CORS Error          Check Flask code         Add: from flask_cors import CORS
+                    for CORS(app)            Add: CORS(app)
+
+Button greyed out   Both files must          Record/upload both
+                    be selected              keyword & phrase
+
+No results appear   Check browser            Open DevTools (F12)
+                    console for errors       Look for error messages
+
+
+IMPORTANT NOTES:
+================
+
+⚠ NGROK URL Changes When You Restart Flask
+  • Every restart = new URL
+  • Check Colab output for new URL
+  • Update .env.local
+  • Restart npm run dev
+
+⚠ Environment File Must Restart Server
+  • After changing .env.local
+  • Restart: Ctrl+C and npm run dev
+  • File is read at server startup
+
+⚠ First Comparison Takes Longer
+  • First run: 10-15 seconds (normal)
+  • Subsequent: ~5 seconds
+  • This is audio processing time
+
+⚠ Audio Quality Matters
+  • Use .wav format (required)
+  • Quiet environment (recommended)
+  • Clear pronunciation (recommended)
+  • Keyword: ~2 seconds
+  • Phrase: 40-90 seconds
+
+
+AUTHENTICATION & CREDENTIALS:
+==============================
+
+Your Current Setup:
+  NGROK Token: 35auhs2NkYtsGzCBO8iW8rc4h8M_7JsQ7xPxTV5aKXvtNdQ71
+  NGROK URL: https://gaslighted-huskily-angelo.ngrok-free.dev
+  Flask Port: 5001
+  Next.js Port: 3000
+
+
+SUCCESS INDICATORS:
+===================
+
+✓ Frontend loads at http://localhost:3000
+✓ Can record audio (microphone works)
+✓ Can upload .wav files
+✓ "[COMPARE]" button is clickable
+✓ Results appear within 10 seconds
+✓ Confidence percentage shows (0-100%)
+✓ Color bar appears (green/yellow/orange/red)
+✓ Status message shows (FOUND/LIKELY/POSSIBLE/UNLIKELY)
+✓ Console shows "[v0]" success messages
+✓ No errors in browser console
+
+
+NEXT STEPS AFTER SETUP:
+=======================
+
+1. Test with different audio pairs
+2. Try different confidence levels
+3. Explore audio files saved in public/audio/
+4. Monitor console logs for details
+5. Read documentation for advanced features
+6. Consider deploying to production (Vercel + production server)
+
+
+FILES TO READ (IN ORDER):
+=========================
+
+1. QUICK_FIX.md → Get it working
+2. INTEGRATION_TEST.md → Test procedures
+3. INTEGRATION_READY.md → System overview
+4. TROUBLESHOOTING.md → Debug issues
+5. SETUP_GUIDE.md → Detailed setup
+6. ARCHITECTURE.md → Technical details
+
+
+REMEMBER:
+=========
+
+The entire integration depends on ONE file:
+
+    .env.local
+
+    NEXT_PUBLIC_API_URL=https://gaslighted-huskily-angelo.ngrok-free.dev
+
+Create it. Restart. Test. Done! ✓
+
+
+================================================================================
+                        Ready to Test? See START_HERE.md
+================================================================================

@@ -1,0 +1,11 @@
+This folder stores WAV audio files for the Audio Keyword Detector.
+
+Add your sample audio files here:
+- keyword1.wav (short audio, 2-5 seconds)
+- phrase1.wav (longer audio, 40-90 seconds)
+
+The frontend will automatically detect and list all .wav files in this directory.
+
+Example:
+- public/audio/hello.wav
+- public/audio/hello-world-sentence.wav
